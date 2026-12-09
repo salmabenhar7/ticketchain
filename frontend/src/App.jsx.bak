@@ -1,0 +1,81 @@
+import { useEffect, useState } from "react";
+
+const API = "http://localhost:4000/api/billets";
+const etats = { disponible: ["Disponible", "AVAILABLE"], vendu: ["Vendu", "SOLD"], utilise: ["Utilisé", "USED"] };
+
+async function appel(url, corps) {
+  const options = corps && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) };
+  const reponse = await fetch(url, options);
+  const data = await reponse.json();
+  if (!reponse.ok) throw new Error(data.error);
+  return data;
+}
+
+export default function App() {
+  const [org, setOrg] = useState("1");
+  const [billets, setBillets] = useState([]);
+  const [id, setId] = useState("");
+  const [evenement, setEvenement] = useState("Concert");
+  const [acheteur, setAcheteur] = useState("Ali");
+  const [succes, setSucces] = useState("");
+  const [erreur, setErreur] = useState("");
+
+  async function actualiser() {
+    try { setBillets(await appel(`${API}?org=${org}`)); }
+    catch (e) { setBillets([]); setErreur(e.message); }
+  }
+  useEffect(() => { actualiser(); }, [org]);
+
+  async function agir(url, corps, texte) {
+    setSucces(""); setErreur("");
+    try { await appel(url, corps); setSucces(texte); await actualiser(); }
+    catch (e) { setErreur(e.message); }
+  }
+  function creer(e) {
+    e.preventDefault();
+    agir(API, { id, evenement }, `Billet ${id} créé par Org1.`);
+    setId("");
+  }
+
+  return <main className="main" style={{ margin: "0 auto", maxWidth: 1200, width: "100%" }}>
+    <header className="topbar">
+      <div><span className="eyebrow">HYPERLEDGER FABRIC</span><h1>Billetterie anti-fraude</h1></div>
+      <label>Consulter en tant que{" "}
+        <select value={org} onChange={e => { setErreur(""); setSucces(""); setOrg(e.target.value); }}>
+          <option value="1">Org1 (organisateur)</option>
+          <option value="2">Org2 (revendeur)</option>
+        </select>
+      </label>
+    </header>
+
+    {erreur && <div className="alert error">Refusé : {erreur}</div>}
+    {succes && <div className="alert success">{succes}</div>}
+
+    <section className="content-grid">
+      <div className="panel">
+        <div className="panel-heading"><h3>Registre vu par Org{org}</h3><button className="btn light" onClick={actualiser}>↻ Actualiser</button></div>
+        <label>Acheteur pour la vente{" "}<input value={acheteur} onChange={e => setAcheteur(e.target.value)} /></label>
+        <div className="table-wrap"><table>
+          <thead><tr><th>Billet</th><th>Événement</th><th>Propriétaire</th><th>État</th><th>Actions</th></tr></thead>
+          <tbody>{billets.map(b => <tr key={b.id}>
+            <td className="ticket-id">{b.id}</td><td>{b.evenement}</td><td>{b.proprietaire || "-"}</td>
+            <td><span className={`status ${etats[b.etat]?.[1]}`}>{etats[b.etat]?.[0] || b.etat}</span></td>
+            <td className="actions">
+              <button onClick={() => agir(`${API}/${encodeURIComponent(b.id)}/vendre`, { acheteur }, `Billet ${b.id} vendu par Org2.`)}>Vendre (Org2)</button>
+              <button onClick={() => agir(`${API}/${encodeURIComponent(b.id)}/valider`, {}, `Entrée validée par Org1 pour ${b.id}.`)}>Valider (Org1)</button>
+            </td>
+          </tr>)}</tbody>
+        </table></div>
+      </div>
+
+      <div className="panel create-panel">
+        <div className="panel-heading"><h3>Créer un billet (Org1)</h3></div>
+        <form onSubmit={creer}>
+          <label>Numéro</label><input required value={id} onChange={e => setId(e.target.value)} placeholder="T2" />
+          <label>Événement</label><input required value={evenement} onChange={e => setEvenement(e.target.value)} />
+          <button className="btn primary full" type="submit">Créer le billet</button>
+        </form>
+      </div>
+    </section>
+  </main>;
+}

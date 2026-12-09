@@ -1,0 +1,12 @@
+{
+  "name": "billetterie-backend",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "start": "node src/server.js" },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.12.0",
+    "@hyperledger/fabric-gateway": "^1.7.0",
+    "cors": "^2.8.5",
+    "express": "^4.21.2"
+  }
+}

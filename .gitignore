@@ -1,0 +1,6 @@
+node_modules/
+dist/
+wallet/
+.env
+*.tar.gz
+*.log
